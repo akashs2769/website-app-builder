@@ -1,5 +1,7 @@
 name: Generate Android app
 on:
+  push:
+    branches: [performance-v2]
   workflow_dispatch:
     inputs:
       url: {description: 'HTTPS website URL', required: true, type: string}
@@ -7,6 +9,7 @@ on:
       package: {description: 'Package ID', required: true, type: string}
       version: {description: 'Version name', default: '1.0.0', type: string}
       code: {description: 'Version code', default: '1', type: string}
+      third_party_cookies: {description: 'Allow third-party cookies for embedded checkout', default: false, type: boolean}
 permissions:
   contents: read
 jobs:
@@ -21,13 +24,24 @@ jobs:
         with: {gradle-version: '8.11.1'}
       - name: Configure
         env:
-          SITE_URL: ${{ inputs.url }}
-          APP_NAME: ${{ inputs.name }}
-          PACKAGE_ID: ${{ inputs.package }}
-          VERSION_NAME: ${{ inputs.version }}
-          VERSION_CODE: ${{ inputs.code }}
+          SITE_URL: ${{ inputs.url || 'https://gaadivista.com/' }}
+          APP_NAME: ${{ inputs.name || 'GaadiVista Performance Test' }}
+          PACKAGE_ID: ${{ inputs.package || 'com.gaadivista.performance' }}
+          VERSION_NAME: ${{ inputs.version || '1.0.0' }}
+          VERSION_CODE: ${{ inputs.code || '1' }}
+          THIRD_PARTY_COOKIES: ${{ inputs.third_party_cookies || false }}
         run: python3 scripts/configure.py
-      - run: gradle assembleDebug bundleRelease --no-daemon
+      - name: Build and lint Android app
+        run: gradle assembleDebug bundleRelease lintDebug --no-daemon
+      - name: Show Android lint findings
+        if: always()
+        run: |
+          report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if test -f "$report"; then cat "$report"; fi
+      - name: Verify APK signature
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android-build
