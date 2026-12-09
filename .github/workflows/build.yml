@@ -33,6 +33,11 @@ jobs:
         run: python3 scripts/configure.py
       - name: Build and lint Android app
         run: gradle assembleDebug bundleRelease lintDebug --no-daemon
+      - name: Show Android lint findings
+        if: always()
+        run: |
+          report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if test -f "$report"; then cat "$report"; fi
       - name: Verify APK signature
         run: |
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)

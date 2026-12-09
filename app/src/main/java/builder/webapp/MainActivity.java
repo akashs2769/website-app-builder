@@ -1,5 +1,6 @@
 package builder.webapp;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -116,6 +117,7 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        @TargetApi(26)
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             if (view == web) {
                 performance.rendererGone(detail.didCrash());
